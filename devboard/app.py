@@ -1,9 +1,7 @@
-"""Application Textual principale + layout 2x2.
+"""Main Textual application + 2x2 layout.
 
-PHASE 4/5 du PLAN.md — widgets réels branchés sur les services.
-
-Bindings : q=quitter, r=rafraîchir tout, a=ajouter un todo.
-Point d'entrée du script `devboard` -> main().
+Bindings: q=quit, r=refresh all, a=add a todo.
+Console entry point for `devboard` -> main().
 """
 
 from __future__ import annotations
@@ -20,13 +18,13 @@ from devboard.widgets.todos import TodosWidget
 from devboard.widgets.weather import WeatherWidget
 
 
-# ── Modal d'ajout de todo ─────────────────────────────────────────────────────
+# ── Add-todo modal ────────────────────────────────────────────────────────────
 
 
 class AddTodoModal(ModalScreen):
-    """Fenêtre modale de saisie d'un nouveau todo."""
+    """Modal screen for entering a new todo."""
 
-    BINDINGS = [("escape", "cancel", "Annuler")]
+    BINDINGS = [("escape", "cancel", "Cancel")]
 
     DEFAULT_CSS = """
     AddTodoModal {
@@ -54,29 +52,29 @@ class AddTodoModal(ModalScreen):
         self.query_one("#todo-input", Input).focus()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
-        """Valide la saisie (Enter)."""
+        """Confirm the input (Enter)."""
         value = event.value.strip()
         self.dismiss(value if value else None)
 
     def action_cancel(self) -> None:
-        """Annule et ferme la modale (Escape)."""
+        """Cancel and close the modal (Escape)."""
         self.dismiss(None)
 
 
-# ── Application principale ────────────────────────────────────────────────────
+# ── Main application ───────────────────────────────────────────────────────────
 
 
 class DevBoardApp(App):
-    """Dashboard TUI : météo, agenda, todos, activité git."""
+    """Dashboard TUI: weather, calendar, todos, git activity."""
 
     CSS_PATH = "styles/app.tcss"
     TITLE = "devboard"
     SUB_TITLE = "Developer Dashboard"
 
     BINDINGS = [
-        ("q", "quit",        "Quitter"),
-        ("r", "refresh_all", "Rafraîchir"),
-        ("a", "add_todo",    "Ajouter todo"),
+        ("q", "quit",        "Quit"),
+        ("r", "refresh_all", "Refresh"),
+        ("a", "add_todo",    "Add todo"),
     ]
 
     def __init__(self) -> None:
@@ -84,7 +82,7 @@ class DevBoardApp(App):
         self._config = load_config()
 
     def compose(self) -> ComposeResult:
-        """Header + Grid 2×2 (4 widgets réels) + Footer."""
+        """Header + 2×2 Grid (4 widgets) + Footer."""
         yield Header(show_clock=True)
         with Grid(id="dashboard"):
             yield WeatherWidget(
@@ -104,7 +102,7 @@ class DevBoardApp(App):
     # ── Actions ──────────────────────────────────────────────────────────────
 
     def action_refresh_all(self) -> None:
-        """Rafraîchit les 4 panneaux. Robuste : un widget absent ne crash pas."""
+        """Refresh all 4 panels. Robust: a missing widget never crashes the app."""
         try:
             self.query_one(WeatherWidget)._trigger_refresh()
         except Exception:
@@ -117,7 +115,7 @@ class DevBoardApp(App):
         self.notify("Refreshing…", title="devboard")
 
     def action_add_todo(self) -> None:
-        """Ouvre la modale de saisie et ajoute le todo si confirmé."""
+        """Open the input modal and add the todo if confirmed."""
 
         def _on_result(text: str | None) -> None:
             if text:
@@ -127,22 +125,22 @@ class DevBoardApp(App):
         self.push_screen(AddTodoModal(), _on_result)
 
 
-# ── Point d'entrée ────────────────────────────────────────────────────────────
+# ── Entry point ────────────────────────────────────────────────────────────────
 
 
 def main() -> None:
-    """Point d'entrée console (`devboard`).
+    """Console entry point (`devboard`).
 
-    Phase 5 : erreurs de config catchées proprement avant de lancer l'app.
+    Config errors are caught cleanly before launching the app.
     """
     try:
         DevBoardApp().run()
     except KeyboardInterrupt:
-        pass  # Ctrl+C propre hors Textual (ex: pendant le démarrage)
+        pass  # Clean Ctrl+C outside Textual (e.g. during startup)
     except Exception as exc:
-        # Erreur fatale : afficher un message lisible plutôt qu'un traceback brut
+        # Fatal error: print a readable message instead of a raw traceback
         import sys
-        print(f"devboard: erreur au démarrage — {exc}", file=sys.stderr)
+        print(f"devboard: startup error — {exc}", file=sys.stderr)
         sys.exit(1)
 
 
