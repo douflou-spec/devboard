@@ -8,7 +8,7 @@
 
 ---
 
-![devboard screenshot](assets/screenshot.svg)
+![devboard demo](assets/demo.gif)
 
 ---
 
