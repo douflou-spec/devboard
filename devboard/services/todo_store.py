@@ -1,11 +1,9 @@
-"""Stockage des todos sur fichier JSON (CRUD, persistance atomique).
+"""Local todo storage backed by a JSON file (CRUD, atomic writes).
 
-PHASE 2 du PLAN.md. Testé par tests/test_todo_store.py (Phase 6).
-
-Format d'un todo :
+Todo format:
     {"id": int, "text": str, "done": bool, "created": "<ISO8601>"}
 
-Persistance atomique : écrire dans un fichier temporaire puis os.replace().
+Atomic persistence: write to a temp file then os.replace().
 """
 
 from __future__ import annotations
@@ -18,19 +16,19 @@ from pathlib import Path
 
 
 class TodoStore:
-    """Gère une liste de todos persistée en JSON."""
+    """Manages a todo list persisted as JSON."""
 
     def __init__(self, path: str | Path) -> None:
-        """Initialise le store.
+        """Initialise the store.
 
-        path : chemin du fichier JSON (expanduser appliqué). Crée le fichier
-        parent si nécessaire. Si le fichier n'existe pas, la liste est vide.
+        path: JSON file path (expanduser applied). Creates the parent directory
+        if needed. If the file does not exist the list starts empty.
         """
         self._path = Path(path).expanduser()
         self._path.parent.mkdir(parents=True, exist_ok=True)
 
     def list(self) -> list[dict]:
-        """Retourne la liste des todos (chargée depuis le disque)."""
+        """Return the todo list loaded from disk."""
         if not self._path.exists():
             return []
         try:
@@ -40,7 +38,7 @@ class TodoStore:
             return []
 
     def add(self, text: str) -> dict:
-        """Ajoute un todo (id auto-incrémenté, done=False, created=now ISO). Retourne le todo créé."""
+        """Add a todo (auto-incremented id, done=False, created=now ISO). Returns the new todo."""
         todos = self.list()
         next_id = max((t["id"] for t in todos), default=0) + 1
         todo: dict = {
@@ -54,7 +52,7 @@ class TodoStore:
         return todo
 
     def toggle(self, todo_id: int) -> None:
-        """Inverse le champ `done` du todo d'id donné. No-op si introuvable."""
+        """Flip the `done` field of the given id. No-op if not found."""
         todos = self.list()
         for todo in todos:
             if todo["id"] == todo_id:
@@ -63,14 +61,14 @@ class TodoStore:
                 return
 
     def remove(self, todo_id: int) -> None:
-        """Supprime le todo d'id donné. No-op si introuvable."""
+        """Delete the todo with the given id. No-op if not found."""
         todos = self.list()
         filtered = [t for t in todos if t["id"] != todo_id]
         if len(filtered) != len(todos):
             self._save(filtered)
 
     def _save(self, todos: list[dict]) -> None:
-        """Écriture atomique : fichier temporaire + os.replace()."""
+        """Atomic write: temp file + os.replace()."""
         dir_ = self._path.parent
         fd, tmp = tempfile.mkstemp(dir=dir_, suffix=".tmp")
         try:
@@ -78,7 +76,7 @@ class TodoStore:
                 json.dump(todos, fh, ensure_ascii=False, indent=2)
             os.replace(tmp, self._path)
         except Exception:
-            # Nettoyage du fichier temporaire en cas d'erreur
+            # Clean up the temp file on error
             try:
                 os.unlink(tmp)
             except OSError:

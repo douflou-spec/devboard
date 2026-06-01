@@ -1,12 +1,12 @@
-"""Tests TodoStore — PHASE 6 du PLAN.md.
+"""Tests for TodoStore.
 
-Cas couverts :
-  - add() ajoute et retourne un todo bien formé (id, text, done=False, created ISO8601).
-  - list() reflète les ajouts ; fichier absent -> liste vide.
-  - toggle() inverse `done` ; no-op sur id inconnu.
-  - remove() supprime ; no-op sur id inconnu.
-  - persistance : un nouveau TodoStore sur le même path relit les données.
-  - id auto-incrémenté correctement même après des suppressions.
+Cases covered:
+  - add() creates and returns a well-formed todo (id, text, done=False, created ISO8601).
+  - list() reflects additions; missing file -> empty list.
+  - toggle() flips `done`; no-op on unknown id.
+  - remove() deletes; no-op on unknown id.
+  - Persistence: a new TodoStore on the same path reloads the data.
+  - Auto-incremented id is always max(existing ids) + 1.
 """
 
 from __future__ import annotations
@@ -15,98 +15,96 @@ from devboard.services.todo_store import TodoStore
 
 
 def test_add_and_list(tmp_path):
-    """add() retourne un todo bien formé ; list() le reflète immédiatement."""
+    """add() returns a well-formed todo; list() reflects it immediately."""
     store = TodoStore(tmp_path / "todos.json")
 
-    # Fichier absent → liste vide
+    # Missing file -> empty list
     assert store.list() == []
 
-    todo = store.add("Écrire des tests")
+    todo = store.add("Write tests")
 
-    # Format du todo retourné
+    # Todo format
     assert isinstance(todo["id"], int)
     assert todo["id"] == 1
-    assert todo["text"] == "Écrire des tests"
+    assert todo["text"] == "Write tests"
     assert todo["done"] is False
     assert "created" in todo
-    # created doit être un timestamp ISO 8601 (contient 'T')
+    # created must be an ISO 8601 timestamp (contains 'T')
     assert "T" in todo["created"]
 
-    # list() reflète l'ajout
+    # list() reflects the addition
     todos = store.list()
     assert len(todos) == 1
     assert todos[0]["id"] == 1
-    assert todos[0]["text"] == "Écrire des tests"
+    assert todos[0]["text"] == "Write tests"
 
-    # Deuxième ajout → id incrémenté
-    t2 = store.add("Lancer pytest")
+    # Second add -> id incremented
+    t2 = store.add("Run pytest")
     assert t2["id"] == 2
     assert len(store.list()) == 2
 
 
 def test_toggle(tmp_path):
-    """toggle() inverse done ; no-op sur id inconnu."""
+    """toggle() flips done; no-op on unknown id."""
     store = TodoStore(tmp_path / "todos.json")
-    todo = store.add("Tâche à cocher")
+    todo = store.add("Task to check")
     assert todo["done"] is False
 
-    # Premier toggle : False → True
+    # First toggle: False -> True
     store.toggle(todo["id"])
     todos = store.list()
     assert todos[0]["done"] is True
 
-    # Deuxième toggle : True → False
+    # Second toggle: True -> False
     store.toggle(todo["id"])
     todos = store.list()
     assert todos[0]["done"] is False
 
-    # toggle sur id inexistant : no-op, pas d'exception
+    # toggle on unknown id: no-op, no exception
     store.toggle(999)
-    assert len(store.list()) == 1  # Toujours 1 todo
+    assert len(store.list()) == 1  # Still 1 todo
 
 
 def test_remove(tmp_path):
-    """remove() supprime le bon todo ; no-op sur id inconnu."""
+    """remove() deletes the right todo; no-op on unknown id."""
     store = TodoStore(tmp_path / "todos.json")
-    t1 = store.add("Garder")
-    t2 = store.add("Supprimer")
+    t1 = store.add("Keep")
+    t2 = store.add("Delete me")
     assert len(store.list()) == 2
 
     store.remove(t2["id"])
     todos = store.list()
     assert len(todos) == 1
     assert todos[0]["id"] == t1["id"]
-    assert todos[0]["text"] == "Garder"
+    assert todos[0]["text"] == "Keep"
 
-    # remove sur id inexistant : no-op, pas d'exception
+    # remove on unknown id: no-op, no exception
     store.remove(999)
     assert len(store.list()) == 1
 
 
 def test_persistence_across_instances(tmp_path):
-    """Les données survivent à la fermeture : un nouveau store relit le JSON."""
+    """Data survives re-instantiation: a new store on the same path reloads it."""
     path = tmp_path / "todos.json"
     store1 = TodoStore(path)
-    t1 = store1.add("Todo persisté")
+    t1 = store1.add("Persisted todo")
     store1.toggle(t1["id"])
 
-    # Nouvelle instance sur le même chemin
+    # New instance on the same path
     store2 = TodoStore(path)
     todos = store2.list()
     assert len(todos) == 1
-    assert todos[0]["text"] == "Todo persisté"
-    assert todos[0]["done"] is True  # Le toggle a été persisté
+    assert todos[0]["text"] == "Persisted todo"
+    assert todos[0]["done"] is True   # Toggle was persisted
     assert todos[0]["id"] == t1["id"]
 
 
 def test_id_increment_after_remove(tmp_path):
-    """L'id ne recycle pas les ids supprimés (max + 1)."""
+    """New id is always max(present ids) + 1; never reuses deleted ids."""
     store = TodoStore(tmp_path / "todos.json")
-    t1 = store.add("Un")
-    t2 = store.add("Deux")
-    store.remove(t2["id"])  # Supprime id=2
+    t1 = store.add("One")
+    t2 = store.add("Two")
+    store.remove(t2["id"])  # Delete id=2
 
-    t3 = store.add("Trois")
-    # Le prochain id doit être max(ids restants) + 1 = 1 + 1 = 2
-    # OU max de tous les ids jamais utilisés + 1 → comportement exact : max des ids présents + 1
-    assert t3["id"] > t1["id"]  # Jamais id=0 ou négatif
+    t3 = store.add("Three")
+    assert t3["id"] > t1["id"]  # Never 0 or negative

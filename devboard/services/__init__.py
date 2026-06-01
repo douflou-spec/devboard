@@ -1,1 +1,1 @@
-"""Couche services : logique métier pure, testable sans l'UI Textual (Phase 2)."""
+"""Services layer: pure business logic, testable without the Textual UI."""

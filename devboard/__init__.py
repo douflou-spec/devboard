@@ -1,6 +1,6 @@
 """devboard — A terminal dashboard for developers.
 
-Package principal. Voir PLAN.md pour l'architecture complète.
+Weather, calendar, todos and git activity in one `devboard` command.
 """
 
 __version__ = "0.1.0"

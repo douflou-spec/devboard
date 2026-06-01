@@ -1,1 +1,1 @@
-"""Widgets Textual du dashboard (Phase 4)."""
+"""Textual widgets for the dashboard panels."""

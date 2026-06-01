@@ -1,20 +1,20 @@
-"""Tests weather_api — PHASE 6 du PLAN.md.
+"""Tests for weather_api.
 
-respx 0.23 mocke httpx au niveau du transport → intercepte AsyncClient.
-asyncio_mode = "auto" (pyproject.toml) → pas besoin de @pytest.mark.asyncio.
+respx 0.23 mocks httpx at the transport level -> intercepts AsyncClient.
+asyncio_mode = "auto" (pyproject.toml) -> no @pytest.mark.asyncio needed.
 
-Cas couverts :
-  - describe_code() : code connu -> (emoji, label) exact ; code inconnu -> fallback.
-  - get_weather() succès : dict de sortie complet et bien typé.
-  - get_weather() ville introuvable (geocoding results=[]) -> None.
-  - get_weather() erreur réseau (ConnectError) -> None, pas d'exception.
-  - get_weather() erreur HTTP (500) -> None, pas d'exception.
+Cases covered:
+  - describe_code(): known code -> correct (emoji, label); unknown -> fallback.
+  - get_weather() success: complete and correctly typed output dict.
+  - get_weather() city not found (geocoding results=[]) -> None.
+  - get_weather() network error (ConnectError) -> None, no exception.
+  - get_weather() HTTP error (500) -> None, no exception.
+  - get_weather() forecast error (geocoding OK, forecast fails) -> None.
 """
 
 from __future__ import annotations
 
 import httpx
-import pytest
 import respx
 
 from devboard.services.weather_api import (
@@ -25,7 +25,7 @@ from devboard.services.weather_api import (
     get_weather,
 )
 
-# ── Payloads de mock réutilisables ────────────────────────────────────────────
+# ── Reusable mock payloads ────────────────────────────────────────────────────
 
 _GEO_PARIS = {
     "results": [{"name": "Paris", "latitude": 48.8534, "longitude": 2.3488}]
@@ -34,7 +34,7 @@ _GEO_PARIS = {
 _FORECAST_SUNNY = {
     "current": {
         "temperature_2m": 22.5,
-        "weather_code": 0,          # Clair / ☀️
+        "weather_code": 0,          # Clear / ☀️
         "wind_speed_10m": 15.0,
     },
     "daily": {
@@ -43,59 +43,63 @@ _FORECAST_SUNNY = {
     },
 }
 
-# ── Tests describe_code (synchrones) ─────────────────────────────────────────
+# ── describe_code tests (synchronous) ────────────────────────────────────────
 
 
 def test_describe_code_known():
-    """Chaque code WMO connu retourne l'emoji et le label corrects."""
+    """Every known WMO code returns the correct (emoji, label) pair."""
     for code, (emoji, label) in WMO_CODES.items():
         result = describe_code(code)
-        assert result == (emoji, label), f"Code {code}: attendu {(emoji, label)}, obtenu {result}"
+        assert result == (emoji, label), (
+            f"Code {code}: expected {(emoji, label)}, got {result}"
+        )
 
 
 def test_describe_code_unknown():
-    """Un code WMO inconnu retourne le fallback ('❓', 'Inconnu')."""
+    """An unknown WMO code returns the fallback ('❓', 'Unknown')."""
     emoji, label = describe_code(99999)
     assert emoji == "❓"
-    assert label == "Inconnu"
+    assert label == "Unknown"
 
 
-# ── Tests get_weather (async, mockés) ────────────────────────────────────────
+# ── get_weather tests (async, mocked) ────────────────────────────────────────
 
 
 @respx.mock
 async def test_get_weather_success():
-    """Cas nominal : renvoie un dict complet avec les bons types et valeurs."""
+    """Happy path: returns a complete dict with correct types and values."""
     respx.get(GEOCODING_URL).mock(return_value=httpx.Response(200, json=_GEO_PARIS))
     respx.get(FORECAST_URL).mock(return_value=httpx.Response(200, json=_FORECAST_SUNNY))
 
     result = await get_weather("Paris")
 
-    assert result is not None, "Le résultat ne doit pas être None en cas de succès"
+    assert result is not None, "Result must not be None on success"
 
-    # Structure : toutes les clés présentes
+    # All keys present
     expected_keys = {"city", "emoji", "condition", "temp", "temp_min", "temp_max", "wind"}
-    assert expected_keys.issubset(result.keys()), f"Clés manquantes : {expected_keys - result.keys()}"
+    assert expected_keys.issubset(result.keys()), (
+        f"Missing keys: {expected_keys - result.keys()}"
+    )
 
-    # Valeurs issues du mock
+    # Values from the mock
     assert result["city"] == "Paris"
     assert result["temp"] == 22.5
     assert result["temp_max"] == 27.0
     assert result["temp_min"] == 16.0
     assert result["wind"] == 15.0
 
-    # Mapping code WMO 0 → ☀️ / Clair
+    # WMO code 0 -> ☀️ / Clear
     assert result["emoji"] == "☀️"
-    assert result["condition"] == "Clair"
+    assert result["condition"] == "Clear"
 
     # Types
     for key in ("temp", "temp_min", "temp_max", "wind"):
-        assert isinstance(result[key], float), f"{key} doit être float, got {type(result[key])}"
+        assert isinstance(result[key], float), f"{key} must be float, got {type(result[key])}"
 
 
 @respx.mock
 async def test_get_weather_city_not_found():
-    """Ville introuvable (geocoding results=[]) → retourne None sans exception."""
+    """City not found (geocoding results=[]) -> returns None without exception."""
     respx.get(GEOCODING_URL).mock(
         return_value=httpx.Response(200, json={"results": []})
     )
@@ -106,8 +110,8 @@ async def test_get_weather_city_not_found():
 
 @respx.mock
 async def test_get_weather_network_error():
-    """Erreur réseau sur le geocoding → retourne None sans exception."""
-    respx.get(GEOCODING_URL).mock(side_effect=httpx.ConnectError("Connexion refusée"))
+    """Network error on geocoding -> returns None without exception."""
+    respx.get(GEOCODING_URL).mock(side_effect=httpx.ConnectError("Connection refused"))
 
     result = await get_weather("Paris")
     assert result is None
@@ -115,7 +119,7 @@ async def test_get_weather_network_error():
 
 @respx.mock
 async def test_get_weather_http_error():
-    """Erreur HTTP 500 sur le geocoding → retourne None sans exception."""
+    """HTTP 500 on geocoding -> returns None without exception."""
     respx.get(GEOCODING_URL).mock(
         return_value=httpx.Response(500, text="Internal Server Error")
     )
@@ -126,7 +130,7 @@ async def test_get_weather_http_error():
 
 @respx.mock
 async def test_get_weather_forecast_error():
-    """Géocodage OK mais forecast en erreur → retourne None sans exception."""
+    """Geocoding OK but forecast fails -> returns None without exception."""
     respx.get(GEOCODING_URL).mock(return_value=httpx.Response(200, json=_GEO_PARIS))
     respx.get(FORECAST_URL).mock(side_effect=httpx.ConnectError("Timeout"))
 
