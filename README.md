@@ -4,7 +4,7 @@
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue?logo=python&logoColor=white)](https://python.org)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![CI](https://github.com/YOUR_USERNAME/devboard/actions/workflows/ci.yml/badge.svg)](https://github.com/YOUR_USERNAME/devboard/actions)
+[![CI](https://github.com/douflou-spec/devboard/actions/workflows/ci.yml/badge.svg)](https://github.com/douflou-spec/devboard/actions)
 
 ---
 
@@ -33,7 +33,7 @@ pipx install devboard
 
 **Development install:**
 ```bash
-git clone https://github.com/YOUR_USERNAME/devboard
+git clone https://github.com/douflou-spec/devboard
 cd devboard
 pip install -e ".[dev]"
 ```
@@ -158,7 +158,7 @@ agg demo.cast assets/demo.gif
 Contributions are welcome!
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/devboard
+git clone https://github.com/douflou-spec/devboard
 cd devboard
 pip install -e ".[dev]"
 pytest -q          # all tests must pass
