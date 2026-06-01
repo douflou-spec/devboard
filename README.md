@@ -8,13 +8,7 @@
 
 ---
 
-<!-- Replace this block with your generated GIF once you have run `vhs demo.tape` -->
-<!-- See "Recording the demo GIF" below for instructions -->
-<!--
-![devboard demo](assets/demo.gif)
--->
-
-> 📸 **GIF placeholder** — generate `assets/demo.gif` with `vhs demo.tape` (see [Recording the demo GIF](#recording-the-demo-gif)).
+![devboard screenshot](assets/screenshot.svg)
 
 ---
 
