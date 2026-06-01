@@ -1,13 +1,20 @@
-# demo.tape — Script VHS pour générer assets/demo.gif
-# vhs version testée : 0.11.0
+# demo.tape — VHS script to generate assets/demo.gif
+# Tested with vhs v0.10/0.11
 #
-# ─── Commande ────────────────────────────────────────────────────────────────
-#  vhs demo.tape          → produit assets/demo.gif
+# ─── Prerequisites ────────────────────────────────────────────────────────────
+#  1. Install vhs     → https://github.com/charmbracelet/vhs#installation
+#  2. Activate venv   → source .venv/bin/activate       (Mac/Linux)
+#                       .\.venv\Scripts\Activate.ps1    (Windows — use WSL)
+#  3. Verify:            devboard  (app should launch; press q to exit)
+#  4. Run from a git repo with some commits (fills the git panel)
+#
+# ─── Command ─────────────────────────────────────────────────────────────────
+#  vhs demo.tape          → outputs assets/demo.gif   (be patient ~25 s)
 # ─────────────────────────────────────────────────────────────────────────────
 
 Output assets/demo.gif
 
-# ── Apparence ─────────────────────────────────────────────────────────────────
+# ── Terminal appearance ────────────────────────────────────────────────────────
 Set Theme         "Catppuccin Mocha"
 Set FontSize      15
 Set Width         1200
@@ -17,28 +24,28 @@ Set BorderRadius  10
 Set Framerate     24
 Set PlaybackSpeed 1.0
 
-# ── Scénario ──────────────────────────────────────────────────────────────────
+# ── Recording script ──────────────────────────────────────────────────────────
 
-# 1) Lancer le dashboard depuis ce repo git
+# 1) Launch the dashboard
 Type "devboard"
 Enter
 Sleep 4s
 
-# 2) Ajouter un premier todo
+# 2) Add a first todo
 Type "a"
 Sleep 800ms
 Type "Publish devboard on GitHub"
 Enter
 Sleep 1500ms
 
-# 3) Ajouter un deuxième todo
+# 3) Add a second todo
 Type "a"
 Sleep 800ms
 Type "Record demo GIF"
 Enter
 Sleep 1500ms
 
-# 4) Focus sur le panneau todos, naviguer et cocher
+# 4) Focus the todos panel, navigate and check an item
 Tab
 Sleep 400ms
 Up
@@ -46,13 +53,13 @@ Sleep 300ms
 Space
 Sleep 1200ms
 
-# 5) Rafraîchir tous les panneaux
+# 5) Refresh all panels
 Type "r"
 Sleep 2500ms
 
-# 6) Admirer le rendu
+# 6) Let the final render breathe
 Sleep 2s
 
-# 7) Quitter
+# 7) Quit cleanly
 Type "q"
 Sleep 800ms

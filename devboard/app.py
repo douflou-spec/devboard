@@ -47,8 +47,8 @@ class AddTodoModal(ModalScreen):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="modal-box"):
-            yield Label("✅  Nouveau todo :", id="modal-label")
-            yield Input(placeholder="Décris ta tâche…", id="todo-input")
+            yield Label("✅  New todo:", id="modal-label")
+            yield Input(placeholder="Describe your task…", id="todo-input")
 
     def on_mount(self) -> None:
         self.query_one("#todo-input", Input).focus()
@@ -114,7 +114,7 @@ class DevBoardApp(App):
                 self.query_one(widget_type).refresh_data()  # type: ignore[union-attr]
             except Exception:
                 pass
-        self.notify("Rafraîchissement en cours…", title="devboard")
+        self.notify("Refreshing…", title="devboard")
 
     def action_add_todo(self) -> None:
         """Ouvre la modale de saisie et ajoute le todo si confirmé."""
@@ -122,7 +122,7 @@ class DevBoardApp(App):
         def _on_result(text: str | None) -> None:
             if text:
                 self.query_one(TodosWidget).add_todo(text)
-                self.notify(f'Todo ajouté : "{text}"', title="devboard")
+                self.notify(f'Todo added: "{text}"', title="devboard")
 
         self.push_screen(AddTodoModal(), _on_result)
 

@@ -1,11 +1,8 @@
-"""Widget activité git.
+"""Git activity widget.
 
-PHASE 4/5 du PLAN.md. Source : services/git_service (subprocess, sync).
-Affiche branche courante + résumé statut + table des 5 derniers commits.
-Auto-refresh toutes les 30 s. Si pas un repo -> message dégradé, pas de crash.
-
-Phase 5 : outer try/except → crash impossible même si git produit un résultat
-inattendu. Commits tronqués à 28 chars pour terminal étroit.
+PHASE 4/5. Source: services/git_service (subprocess, sync).
+Shows current branch, working-tree status and last 5 commits.
+Auto-refresh every 30 s. If not a repo → graceful degraded state.
 """
 
 from __future__ import annotations
@@ -19,47 +16,38 @@ from devboard.services.git_service import (
     status_summary,
 )
 
-# Longueur max du sujet de commit (compatible terminal ~80 cols)
 _SUBJECT_MAX = 28
 
 
 class GitActivityWidget(Static):
-    """Panneau activité git du repo courant."""
+    """Git activity panel for the current working directory."""
 
-    REFRESH_INTERVAL = 30  # secondes
+    REFRESH_INTERVAL = 30  # seconds
 
     def on_mount(self) -> None:
-        """Premier refresh + auto-refresh via set_interval."""
         self.border_title = "🌿  Git"
         self.set_interval(self.REFRESH_INTERVAL, self.refresh_data)
         self.refresh_data()
 
     def refresh_data(self) -> None:
-        """Recharge branche/statut/commits et réaffiche (gère non-repo et erreurs)."""
         try:
             self._render_git()
         except Exception as exc:
-            # Guard ultime : git_service est déjà robuste, mais sécurité absolue
-            self.update(
-                "[red]Erreur lecture git[/red]\n"
-                f"[dim]{exc}[/dim]"
-            )
+            self.update(f"[red]Git error[/red]\n[dim]{exc}[/dim]")
 
     def _render_git(self) -> None:
         if not is_git_repo():
             self.update(
-                "[dim]Pas de dépôt git détecté.\n\n"
-                "Lance [bold]devboard[/bold] depuis\n"
-                "un dépôt git pour voir\n"
-                "l'activité ici.[/dim]"
+                "[dim]No git repository detected.\n\n"
+                "Launch [bold]devboard[/bold] from inside\n"
+                "a git repo to see activity here.[/dim]"
             )
             return
 
-        branch = current_branch() or "HEAD détachée"
+        branch = current_branch() or "detached HEAD"
         status = status_summary()
         commits = recent_commits(5)
 
-        # Résumé statut coloré
         parts: list[str] = []
         if status["modified"]:
             parts.append(f"[yellow]~{status['modified']}[/yellow]")
@@ -67,13 +55,13 @@ class GitActivityWidget(Static):
             parts.append(f"[green]+{status['added']}[/green]")
         if status["untracked"]:
             parts.append(f"[dim]?{status['untracked']}[/dim]")
-        status_str = " ".join(parts) if parts else "[green]✓ propre[/green]"
+        status_str = " ".join(parts) if parts else "[green]✓ clean[/green]"
 
         lines: list[str] = [
-            f"[bold]Branche :[/bold] [cyan]{branch}[/cyan]",
-            f"[bold]Statut  :[/bold] {status_str}",
+            f"[bold]Branch :[/bold] [cyan]{branch}[/cyan]",
+            f"[bold]Status :[/bold] {status_str}",
             "",
-            "[dim]── Commits ────────────────────[/dim]",
+            "[dim]── Recent commits ─────────────────[/dim]",
         ]
 
         if commits:
@@ -87,6 +75,6 @@ class GitActivityWidget(Static):
                     f"  [dim]{c['rel_date']}[/dim]"
                 )
         else:
-            lines.append("  [dim]Aucun commit.[/dim]")
+            lines.append("  [dim]No commits yet.[/dim]")
 
         self.update("\n".join(lines))

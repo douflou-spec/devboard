@@ -1,13 +1,8 @@
-"""Widget agenda / calendrier du jour.
+"""Calendar widget.
 
-PHASE 4/5 du PLAN.md.
-
-MVP : date du jour, numéro de semaine, mini-calendrier du mois,
-jour courant surligné en vert, weekends en dim yellow.
-Refresh horaire pour passer minuit proprement.
-PAS d'ICS (amélioration future — PLAN §7).
-
-Phase 5 : outer try/except → crash impossible.
+PHASE 4/5. MVP: today's date, ISO week number, current-month mini-calendar
+with today highlighted. No ICS (future roadmap item).
+Hourly refresh to handle midnight transitions.
 """
 
 from __future__ import annotations
@@ -19,21 +14,18 @@ from textual.widgets import Static
 
 
 class CalendarWidget(Static):
-    """Panneau agenda du jour + mini-calendrier mensuel."""
+    """Today's date + monthly mini-calendar panel."""
 
     def on_mount(self) -> None:
-        """Affiche le calendrier du mois courant, refresh toutes les heures."""
-        self.border_title = "📅  Agenda"
+        self.border_title = "📅  Calendar"
         self.refresh_data()
         self.set_interval(3600, self.refresh_data)
 
     def refresh_data(self) -> None:
-        """Recalcule et réaffiche le calendrier du mois courant, jour surligné."""
         try:
             self._render_calendar()
         except Exception as exc:
-            # Ne devrait jamais arriver (stdlib pure), mais garde ultime
-            self.update(f"[red]Erreur calendrier[/red]\n[dim]{exc}[/dim]")
+            self.update(f"[red]Calendar error[/red]\n[dim]{exc}[/dim]")
 
     def _render_calendar(self) -> None:
         today = datetime.date.today()
@@ -41,16 +33,16 @@ class CalendarWidget(Static):
         day_label = today.strftime("%A %d %B %Y")
         month_name = today.strftime("%B %Y")
 
-        # Semaine ISO commence le lundi (firstweekday=0)
+        # ISO week starts Monday (firstweekday=0)
         cal = calendar.Calendar(firstweekday=0)
         weeks = cal.monthdayscalendar(today.year, today.month)
 
         lines: list[str] = [
             f"[bold]{day_label}[/bold]",
-            f"[dim]Semaine {week_num}[/dim]",
+            f"[dim]Week {week_num}[/dim]",
             "",
             f"[bold]{month_name:^20}[/bold]",
-            "[dim]Lu  Ma  Me  Je  Ve [/dim][yellow]Sa  Di[/yellow]",
+            "[dim]Mo  Tu  We  Th  Fr [/dim][yellow]Sa  Su[/yellow]",
         ]
 
         for week in weeks:
@@ -60,7 +52,7 @@ class CalendarWidget(Static):
                     row.append("    ")
                 elif day == today.day:
                     row.append(f"[bold green reverse]{day:2d}[/bold green reverse]  ")
-                elif i >= 5:  # Samedi (5) / Dimanche (6)
+                elif i >= 5:  # Saturday (5) / Sunday (6)
                     row.append(f"[dim yellow]{day:2d}[/dim yellow]  ")
                 else:
                     row.append(f"{day:2d}  ")
